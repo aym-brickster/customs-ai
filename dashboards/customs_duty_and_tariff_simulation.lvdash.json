@@ -1,0 +1,1309 @@
+{
+  "datasets": [
+    {
+      "name": "duty_metrics",
+      "displayName": "Customs Duty Metrics (UC metric view)",
+      "asset_name": "__CATALOG__.__SCHEMA__.customs_duty_metrics"
+    },
+    {
+      "name": "tariff_sim",
+      "displayName": "Tariff Simulation",
+      "queryLines": [
+        "SELECT coalesce(origin_country, 'Unknown') AS origin_country, hs_chapter, chapter_description, destination, broker,\n",
+        "  customs_value_eur, duty_paid_eur, duty_paid_eur + duty_impact_eur AS simulated_duty_eur, duty_impact_eur\n",
+        "FROM (\n",
+        "  SELECT *, CASE WHEN (:sim_hs_chapter = 'ALL' OR hs_chapter = :sim_hs_chapter)\n",
+        "    AND (:sim_origin = 'ALL' OR origin_country = :sim_origin)\n",
+        "    THEN customs_value_eur * :rate_change_pp / 100.0 ELSE 0 END AS duty_impact_eur\n",
+        "  FROM __CATALOG__.__SCHEMA__.gold_customs_declarations)"
+      ],
+      "parameters": [
+        {
+          "displayName": "Tariff change (percentage points)",
+          "keyword": "rate_change_pp",
+          "dataType": "INTEGER",
+          "defaultSelection": {
+            "values": {
+              "dataType": "INTEGER",
+              "values": [
+                {
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "HS chapter (or ALL)",
+          "keyword": "sim_hs_chapter",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "39"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "displayName": "Origin country (or ALL)",
+          "keyword": "sim_origin",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [
+                {
+                  "value": "CN"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "audit_metrics",
+      "displayName": "Audit Findings",
+      "config": {
+        "version": "1.1",
+        "source": "__CATALOG__.__SCHEMA__.gold_audit_findings",
+        "dimensions": [
+          {
+            "name": "finding_type",
+            "expr": "finding_type"
+          },
+          {
+            "name": "severity",
+            "expr": "severity"
+          },
+          {
+            "name": "broker",
+            "expr": "broker"
+          },
+          {
+            "name": "destination",
+            "expr": "destination"
+          },
+          {
+            "name": "declaration_date",
+            "expr": "declaration_date"
+          }
+        ],
+        "measures": [
+          {
+            "name": "findings",
+            "expr": "COUNT(1)"
+          },
+          {
+            "name": "estimated_duty_impact_eur",
+            "expr": "SUM(estimated_duty_impact_eur)"
+          },
+          {
+            "name": "duty_at_risk_eur",
+            "expr": "SUM(estimated_duty_impact_eur) FILTER (WHERE estimated_duty_impact_eur > 0)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_findings",
+      "displayName": "Top Findings by Impact",
+      "queryLines": [
+        "SELECT finding_type, severity, broker, declaration_id, declaration_date, material_id, declared_hs_code, master_hs_code, origin_country, destination, estimated_duty_impact_eur\n",
+        "FROM __CATALOG__.__SCHEMA__.gold_audit_findings\n",
+        "WHERE estimated_duty_impact_eur IS NOT NULL\n",
+        "ORDER BY estimated_duty_impact_eur DESC\n",
+        "LIMIT 100"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Duty Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "intro_text",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Customs duty overview\n",
+                "All brokers harmonized into one certified data product. Numbers come from the Unity Catalog metric view `customs_duty_metrics` (synthetic sample data)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_duty",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "duty",
+                      "expression": "MEASURE(`duty_paid_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Duty paid (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "duty",
+                  "displayName": "Duty paid",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_value",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "MEASURE(`customs_value_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Customs value (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Customs value",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_rate",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "rate",
+                      "expression": "MEASURE(`effective_duty_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Effective duty rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "rate",
+                  "displayName": "Effective duty rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_fta",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "savings",
+                      "expression": "MEASURE(`fta_savings_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "FTA savings vs. MFN (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "savings",
+                  "displayName": "FTA savings",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "duty_by_month",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `declaration_month`)"
+                    },
+                    {
+                      "name": "destination",
+                      "expression": "`destination`"
+                    },
+                    {
+                      "name": "duty",
+                      "expression": "MEASURE(`duty_paid_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Monthly duty paid by destination",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "duty",
+                  "displayName": "Duty paid (EUR)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "destination",
+                  "displayName": "Destination",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "duty_by_chapter",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "chapter",
+                      "expression": "`chapter_description`"
+                    },
+                    {
+                      "name": "duty",
+                      "expression": "MEASURE(`duty_paid_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Duty paid by HS chapter",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "chapter",
+                  "displayName": "HS chapter",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "duty"
+                      }
+                    }
+                  }
+                },
+                "x": {
+                  "fieldName": "duty",
+                  "displayName": "Duty paid (EUR)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "rate_by_origin",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "duty_metrics",
+                  "fields": [
+                    {
+                      "name": "origin",
+                      "expression": "`origin_country`"
+                    },
+                    {
+                      "name": "rate",
+                      "expression": "MEASURE(`effective_duty_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Effective duty rate by origin country",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "origin",
+                  "displayName": "Origin",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "rate"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "rate",
+                  "displayName": "Effective duty rate",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "simulation",
+      "displayName": "Tariff Simulation",
+      "layout": [
+        {
+          "widget": {
+            "name": "sim_text",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## What-if: additional tariff\n",
+                "Enter an additional tariff in percentage points, an HS chapter (e.g. 39 = Plastics, or ALL) and an origin country (e.g. CN, or ALL). The impact on the annual duty spend is recalculated live."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "param_rate",
+            "queries": [
+              {
+                "name": "parameter_tariff_sim_rate_change_pp",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "parameters": [
+                    {
+                      "name": "rate_change_pp",
+                      "keyword": "rate_change_pp"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-text-entry",
+              "frame": {
+                "title": "Tariff change (pp)",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "rate_change_pp",
+                    "queryName": "parameter_tariff_sim_rate_change_pp"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "param_chapter",
+            "queries": [
+              {
+                "name": "parameter_tariff_sim_sim_hs_chapter",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "parameters": [
+                    {
+                      "name": "sim_hs_chapter",
+                      "keyword": "sim_hs_chapter"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-text-entry",
+              "frame": {
+                "title": "HS chapter (or ALL)",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "sim_hs_chapter",
+                    "queryName": "parameter_tariff_sim_sim_hs_chapter"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "param_origin",
+            "queries": [
+              {
+                "name": "parameter_tariff_sim_sim_origin",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "parameters": [
+                    {
+                      "name": "sim_origin",
+                      "keyword": "sim_origin"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-text-entry",
+              "frame": {
+                "title": "Origin country (or ALL)",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "sim_origin",
+                    "queryName": "parameter_tariff_sim_sim_origin"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "sim_current",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "fields": [
+                    {
+                      "name": "duty",
+                      "expression": "SUM(`duty_paid_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Current duty (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "duty",
+                  "displayName": "Current duty",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sim_simulated",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "fields": [
+                    {
+                      "name": "sim",
+                      "expression": "SUM(`simulated_duty_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Simulated duty (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "sim",
+                  "displayName": "Simulated duty",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sim_impact",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "fields": [
+                    {
+                      "name": "impact",
+                      "expression": "SUM(`duty_impact_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Additional duty (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "impact",
+                  "displayName": "Additional duty",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sim_by_destination",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "fields": [
+                    {
+                      "name": "destination",
+                      "expression": "`destination`"
+                    },
+                    {
+                      "name": "current",
+                      "expression": "SUM(`duty_paid_eur`)"
+                    },
+                    {
+                      "name": "simulated",
+                      "expression": "SUM(`simulated_duty_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Current vs. simulated duty by destination",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "destination",
+                  "displayName": "Destination",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "current",
+                      "displayName": "Current duty"
+                    },
+                    {
+                      "fieldName": "simulated",
+                      "displayName": "Simulated duty"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sim_by_origin",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "tariff_sim",
+                  "fields": [
+                    {
+                      "name": "origin",
+                      "expression": "`origin_country`"
+                    },
+                    {
+                      "name": "current",
+                      "expression": "SUM(`duty_paid_eur`)"
+                    },
+                    {
+                      "name": "simulated",
+                      "expression": "SUM(`simulated_duty_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Current vs. simulated duty by origin",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "origin",
+                  "displayName": "Origin",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "current",
+                      "displayName": "Current duty"
+                    },
+                    {
+                      "fieldName": "simulated",
+                      "displayName": "Simulated duty"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "audit",
+      "displayName": "Compliance Findings",
+      "layout": [
+        {
+          "widget": {
+            "name": "audit_count",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "audit_metrics",
+                  "fields": [
+                    {
+                      "name": "n",
+                      "expression": "MEASURE(`findings`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Open findings",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "n",
+                  "displayName": "Findings"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "audit_impact",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "audit_metrics",
+                  "fields": [
+                    {
+                      "name": "impact",
+                      "expression": "MEASURE(`duty_at_risk_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Estimated duty at risk (EUR)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "impact",
+                  "displayName": "Duty at risk",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "findings_by_type",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "audit_metrics",
+                  "fields": [
+                    {
+                      "name": "finding_type",
+                      "expression": "`finding_type`"
+                    },
+                    {
+                      "name": "broker",
+                      "expression": "`broker`"
+                    },
+                    {
+                      "name": "n",
+                      "expression": "MEASURE(`findings`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Findings by type and broker",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "finding_type",
+                  "displayName": "Finding type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "fieldName": "n",
+                  "displayName": "Findings",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "broker",
+                  "displayName": "Broker",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "top_findings_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "top_findings",
+                  "fields": [
+                    {
+                      "name": "finding_type",
+                      "expression": "`finding_type`"
+                    },
+                    {
+                      "name": "severity",
+                      "expression": "`severity`"
+                    },
+                    {
+                      "name": "broker",
+                      "expression": "`broker`"
+                    },
+                    {
+                      "name": "declaration_id",
+                      "expression": "`declaration_id`"
+                    },
+                    {
+                      "name": "declaration_date",
+                      "expression": "`declaration_date`"
+                    },
+                    {
+                      "name": "declared_hs_code",
+                      "expression": "`declared_hs_code`"
+                    },
+                    {
+                      "name": "master_hs_code",
+                      "expression": "`master_hs_code`"
+                    },
+                    {
+                      "name": "origin_country",
+                      "expression": "`origin_country`"
+                    },
+                    {
+                      "name": "destination",
+                      "expression": "`destination`"
+                    },
+                    {
+                      "name": "estimated_duty_impact_eur",
+                      "expression": "`estimated_duty_impact_eur`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Top 100 findings by estimated duty impact",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "finding_type",
+                    "displayName": "Finding"
+                  },
+                  {
+                    "fieldName": "severity",
+                    "displayName": "Severity"
+                  },
+                  {
+                    "fieldName": "broker",
+                    "displayName": "Broker"
+                  },
+                  {
+                    "fieldName": "declaration_id",
+                    "displayName": "Declaration"
+                  },
+                  {
+                    "fieldName": "declaration_date",
+                    "displayName": "Date"
+                  },
+                  {
+                    "fieldName": "declared_hs_code",
+                    "displayName": "Declared HS"
+                  },
+                  {
+                    "fieldName": "master_hs_code",
+                    "displayName": "Master HS"
+                  },
+                  {
+                    "fieldName": "origin_country",
+                    "displayName": "Origin"
+                  },
+                  {
+                    "fieldName": "destination",
+                    "displayName": "Destination"
+                  },
+                  {
+                    "fieldName": "estimated_duty_impact_eur",
+                    "displayName": "Impact (EUR)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "genieSpace": {
+      "overrideId": "__GENIE_SPACE_ID__",
+      "enablementMode": "ENABLED"
+    }
+  }
+}

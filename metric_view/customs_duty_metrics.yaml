@@ -1,0 +1,112 @@
+version: 1.1
+
+source: __CATALOG__.__SCHEMA__.gold_customs_declarations
+
+comment: "Certified customs duty KPIs (tariff simulation, semantic data\
+  \ product). Amounts in EUR. Parameters drive a what-if tariff scenario, defaults\
+  \ mean no change."
+
+parameters:
+  - name: rate_change
+    data_type: DOUBLE
+    default: 0.0
+  - name: sim_hs_chapter
+    data_type: STRING
+    default: '''ALL'''
+  - name: sim_origin
+    data_type: STRING
+    default: '''ALL'''
+
+dimensions:
+  - name: declaration_month
+    expr: declaration_month
+    synonyms:
+      - month
+
+  - name: broker
+    expr: broker
+    synonyms:
+      - customs broker
+
+  - name: destination
+    expr: destination
+    comment: "Import destination (EU, US, CN, IN, BR)"
+    synonyms:
+      - import country
+      - country of destination
+
+  - name: origin_country
+    expr: origin_country
+    comment: "ISO country of origin (DE, US, CN, IN, KR, JP, BR, MY)"
+    synonyms:
+      - origin
+      - country of origin
+      - coo
+
+  - name: hs_chapter
+    expr: hs_chapter
+    comment: "2-digit HS chapter, e.g. 39 = Plastics"
+
+  - name: chapter_description
+    expr: chapter_description
+
+  - name: declared_hs_code
+    expr: declared_hs_code
+    synonyms:
+      - hs code
+      - tariff code
+
+  - name: business_unit
+    expr: business_unit
+
+  - name: transport_mode
+    expr: transport_mode
+
+  - name: preference_claimed
+    expr: preference_claimed
+    comment: True if a preferential (FTA) duty rate was claimed
+
+  - name: fta_name
+    expr: fta_name
+    synonyms:
+      - free trade agreement
+
+measures:
+  - name: declaration_lines
+    expr: COUNT(1)
+
+  - name: customs_value_eur
+    expr: SUM(customs_value_eur)
+    synonyms:
+      - customs value
+      - import value
+
+  - name: duty_paid_eur
+    expr: SUM(duty_paid_eur)
+    synonyms:
+      - duty
+      - duties paid
+      - duty spend
+
+  - name: effective_duty_rate
+    expr: MEASURE(duty_paid_eur) / MEASURE(customs_value_eur)
+    comment: Duty paid divided by customs value
+
+  - name: duty_at_mfn_eur
+    expr: SUM(duty_at_mfn_eur)
+    comment: Duty that would be due without any FTA preference
+
+  - name: fta_savings_eur
+    expr: MEASURE(duty_at_mfn_eur) - MEASURE(duty_paid_eur)
+    synonyms:
+      - preference savings
+
+  - name: simulated_duty_eur
+    expr: SUM(duty_paid_eur + CASE WHEN (sim_hs_chapter = 'ALL' OR hs_chapter = sim_hs_chapter)
+      AND (sim_origin = 'ALL' OR origin_country = sim_origin) THEN customs_value_eur
+      * rate_change ELSE 0 END)
+    comment: "Duty under the what-if scenario, adds rate_change (0.10 = +10 percentage\
+      \ points) for the selected HS chapter and origin"
+
+  - name: simulated_duty_impact_eur
+    expr: MEASURE(simulated_duty_eur) - MEASURE(duty_paid_eur)

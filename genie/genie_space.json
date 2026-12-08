@@ -1,0 +1,68 @@
+{
+  "title": "Customs AI - Duty and Compliance Genie",
+  "description": "Ask questions about customs duty, tariff what-if scenarios and compliance findings (synthetic sample data).",
+  "serialized_space": {
+    "version": 2,
+    "config": {
+      "sample_questions": [
+        {
+          "id": "2758f6d87bac46489a83b7b188f2ee18",
+          "question": [
+            "What was the total duty paid by destination in 2026?"
+          ]
+        },
+        {
+          "id": "27edd6430a8b40838921f84375fd0b6d",
+          "question": [
+            "Which origin countries have the highest effective duty rate?"
+          ]
+        },
+        {
+          "id": "47d715918e0a44918e5b4201c23c15a4",
+          "question": [
+            "What would be the additional duty if tariffs on HS chapter 39 from CN rise by 10 percentage points?"
+          ]
+        },
+        {
+          "id": "718201a6dcc24cdeac32979e4abba27f",
+          "question": [
+            "Which broker has the most compliance findings and what is the estimated duty at risk?"
+          ]
+        }
+      ]
+    },
+    "data_sources": {
+      "tables": [
+        {
+          "identifier": "__CATALOG__.__SCHEMA__.customs_duty_metrics"
+        },
+        {
+          "identifier": "__CATALOG__.__SCHEMA__.gold_audit_findings"
+        },
+        {
+          "identifier": "__CATALOG__.__SCHEMA__.gold_customs_declarations"
+        },
+        {
+          "identifier": "__CATALOG__.__SCHEMA__.ref_duty_rates"
+        }
+      ]
+    },
+    "instructions": {
+      "text_instructions": [
+        {
+          "id": "f7b4f29eb7de4124adaf1d6883661e67",
+          "content": [
+            "Customs analytics for a chemicals company (synthetic sample data). All amounts are in EUR.\n",
+            "- Prefer the metric view customs_duty_metrics for duty KPIs; query measures with MEASURE() and GROUP BY ALL.\n",
+            "- effective duty rate = SUM(duty_paid_eur) / SUM(customs_value_eur).\n",
+            "- Tariff what-if: call customs_duty_metrics(rate_change => <fraction>, sim_hs_chapter => '<2-digit chapter or ALL>', sim_origin => '<ISO code or ALL>') and use MEASURE(simulated_duty_impact_eur). 10 percentage points = rate_change 0.10.\n",
+            "- HS chapter codes are 2-digit strings: 28 inorganic chemicals, 29 organic chemicals, 31 fertilisers, 32 dyes/paints, 34 surfactants, 38 misc chemical products, 39 plastics, 40 rubber.\n",
+            "- Destinations: EU, US, CN, IN, BR. Origins: DE, US, CN, IN, KR, JP, BR, MY.\n",
+            "- Compliance questions use gold_audit_findings; estimated_duty_impact_eur > 0 means potential underpayment.\n",
+            "- 'Compliance findings' = ALL rows of gold_audit_findings (do not filter by impact). 'Duty at risk' = SUM(estimated_duty_impact_eur) FILTER (WHERE estimated_duty_impact_eur > 0).\n"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+command:
+  - streamlit
+  - run
+  - app.py
+env:
+  - name: WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: AGENT_ENDPOINT
+    valueFrom: audit-copilot
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
+  - name: UC_CATALOG
+    value: main
+  - name: UC_SCHEMA
+    value: customs_ai
+  - name: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+    value: "false"
