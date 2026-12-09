@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="780" viewBox="0 0 1600 780" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5A6772"/>
+    </marker>
+    <style>
+      .title { font-size: 26px; font-weight: 700; fill: #1B3139; }
+      .subtitle { font-size: 14px; fill: #5A6772; }
+      .group { font-size: 15px; font-weight: 700; fill: #1B3139; }
+      .h { font-size: 14px; font-weight: 700; fill: #1B3139; }
+      .t { font-size: 12px; fill: #33434D; }
+      .w { font-size: 14px; font-weight: 700; fill: #FFFFFF; }
+      .wt { font-size: 12px; fill: #FFFFFF; }
+      .edge { stroke: #5A6772; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .line { stroke: #5A6772; stroke-width: 1.8; fill: none; }
+      .line-dash { stroke: #5A6772; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+      .edge-dash { stroke: #5A6772; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="780" fill="#FFFFFF"/>
+  <text x="30" y="42" class="title">Customs AI Accelerator on Databricks - end-to-end architecture</text>
+  <text x="30" y="64" class="subtitle">Synthetic broker declarations to governed KPIs, tariff simulation, AI classification, a grounded audit copilot, a review app and broker data sharing</text>
+
+  <!-- ============ Sources: UC volume ============ -->
+  <rect x="20" y="84" width="250" height="540" rx="10" fill="#F3F6F8" stroke="#9AA8B1" stroke-dasharray="5 4"/>
+  <text x="34" y="108" class="group">1  Sources</text>
+  <text x="34" y="126" class="t">Unity Catalog volume raw/ (synthetic)</text>
+
+  <rect x="34" y="140" width="222" height="54" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="162" class="h">Broker Rhein (EU)</text>
+  <text x="46" y="181" class="t">CSV, EUR</text>
+  <rect x="34" y="202" width="222" height="54" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="224" class="h">Broker Atlantic (US, BR)</text>
+  <text x="46" y="243" class="t">nested JSON, USD, 10-digit codes</text>
+  <rect x="34" y="264" width="222" height="54" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="286" class="h">Broker AsiaPac (CN, IN)</text>
+  <text x="46" y="305" class="t">semicolon CSV, CNY / INR</text>
+  <rect x="34" y="326" width="222" height="54" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="348" class="h">ERP</text>
+  <text x="46" y="367" class="t">material master, shipments</text>
+  <rect x="34" y="388" width="222" height="54" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="410" class="h">Reference data</text>
+  <text x="46" y="429" class="t">HS codes, duty rates, FX rates</text>
+  <rect x="34" y="530" width="222" height="74" rx="6" fill="#FFFFFF" stroke="#9AA8B1"/>
+  <text x="46" y="552" class="h">Compliance handbook</text>
+  <text x="46" y="571" class="t">10 regulation and guideline PDFs</text>
+  <text x="46" y="589" class="t">(origin, valuation, audit, BTI ...)</text>
+
+  <!-- ============ Pipeline ============ -->
+  <rect x="300" y="84" width="560" height="390" rx="10" fill="#FFF4EE" stroke="#FF3621"/>
+  <text x="316" y="108" class="group">2  Lakeflow Spark Declarative Pipeline (serverless)</text>
+
+  <rect x="316" y="126" width="160" height="330" rx="8" fill="#B87333"/>
+  <text x="330" y="152" class="w">Bronze</text>
+  <text x="330" y="178" class="wt">Auto Loader,</text>
+  <text x="330" y="195" class="wt">incremental</text>
+  <text x="330" y="221" class="wt">files kept as</text>
+  <text x="330" y="238" class="wt">delivered, with</text>
+  <text x="330" y="255" class="wt">source file and</text>
+  <text x="330" y="272" class="wt">load time</text>
+  <text x="330" y="298" class="wt">bronze_&lt;broker&gt;</text>
+  <text x="330" y="315" class="wt">bronze_shipments</text>
+  <text x="330" y="332" class="wt">ref_*</text>
+
+  <rect x="500" y="126" width="170" height="330" rx="8" fill="#8A9BA8"/>
+  <text x="514" y="152" class="w">Silver</text>
+  <text x="514" y="178" class="wt">3 append flows map</text>
+  <text x="514" y="195" class="wt">every broker into one</text>
+  <text x="514" y="212" class="wt">declaration model</text>
+  <text x="514" y="238" class="wt">Expectations:</text>
+  <text x="514" y="255" class="wt">DROP invalid HS code,</text>
+  <text x="514" y="272" class="wt">value &lt;= 0, no date</text>
+  <text x="514" y="289" class="wt">WARN missing origin,</text>
+  <text x="514" y="306" class="wt">preference w/o proof</text>
+  <text x="514" y="332" class="wt">silver_declarations</text>
+
+  <rect x="694" y="126" width="150" height="330" rx="8" fill="#C9A227"/>
+  <text x="708" y="152" class="w">Gold</text>
+  <text x="708" y="178" class="wt">de-duplicated,</text>
+  <text x="708" y="195" class="wt">enriched, in EUR</text>
+  <text x="708" y="212" class="wt">duty paid / without</text>
+  <text x="708" y="229" class="wt">FTA / at ERP code</text>
+  <text x="708" y="255" class="wt">row filter by</text>
+  <text x="708" y="272" class="wt">destination</text>
+  <text x="708" y="298" class="wt">gold_customs_</text>
+  <text x="708" y="315" class="wt">declarations</text>
+  <text x="708" y="341" class="wt">gold_audit_findings</text>
+  <text x="708" y="358" class="wt">(audit checklist</text>
+  <text x="708" y="375" class="wt">rules + impact)</text>
+
+  <!-- ============ Document path ============ -->
+  <rect x="300" y="510" width="560" height="114" rx="10" fill="#EEF3FB" stroke="#2272B4"/>
+  <text x="316" y="534" class="group">3  Document intelligence</text>
+  <rect x="316" y="548" width="160" height="60" rx="6" fill="#FFFFFF" stroke="#2272B4"/>
+  <text x="328" y="572" class="h">ai_parse_document</text>
+  <text x="328" y="591" class="t">PDF to text</text>
+  <rect x="500" y="548" width="160" height="60" rx="6" fill="#FFFFFF" stroke="#2272B4"/>
+  <text x="512" y="572" class="h">Section chunks</text>
+  <text x="512" y="591" class="t">compliance_doc_chunks</text>
+  <rect x="684" y="548" width="160" height="60" rx="6" fill="#FFFFFF" stroke="#2272B4"/>
+  <text x="696" y="572" class="h">Vector Search</text>
+  <text x="696" y="591" class="t">index, gte-large-en</text>
+
+  <!-- ============ Analytics ============ -->
+  <rect x="890" y="84" width="330" height="250" rx="10" fill="#F1F8F3" stroke="#00A972"/>
+  <text x="906" y="108" class="group">4  Governed KPIs and self-service BI</text>
+  <rect x="906" y="122" width="298" height="62" rx="6" fill="#FFFFFF" stroke="#00A972"/>
+  <text x="918" y="145" class="h">Metric view customs_duty_metrics</text>
+  <text x="918" y="164" class="t">duty, rate, FTA savings + tariff what-if</text>
+  <text x="918" y="178" class="t">parameters (rate, HS chapter, origin)</text>
+  <rect x="906" y="200" width="143" height="118" rx="6" fill="#FFFFFF" stroke="#00A972"/>
+  <text x="918" y="223" class="h">AI/BI dashboard</text>
+  <text x="918" y="243" class="t">duty overview</text>
+  <text x="918" y="260" class="t">tariff simulation</text>
+  <text x="918" y="277" class="t">compliance findings</text>
+  <text x="918" y="301" class="t">+ Ask Genie</text>
+  <rect x="1061" y="200" width="143" height="118" rx="6" fill="#FFFFFF" stroke="#00A972"/>
+  <text x="1073" y="223" class="h">Genie space</text>
+  <text x="1073" y="243" class="t">questions in</text>
+  <text x="1073" y="260" class="t">natural language</text>
+  <text x="1073" y="277" class="t">on duty, what-if</text>
+  <text x="1073" y="294" class="t">and findings</text>
+
+  <!-- ============ AI ============ -->
+  <rect x="890" y="354" width="330" height="270" rx="10" fill="#F5F1FB" stroke="#7B4FBF"/>
+  <text x="906" y="378" class="group">5  AI and agents</text>
+  <rect x="906" y="392" width="298" height="92" rx="6" fill="#FFFFFF" stroke="#7B4FBF"/>
+  <text x="918" y="415" class="h">HS code classification</text>
+  <text x="918" y="434" class="t">trained model (MLflow, UC registry)</text>
+  <text x="918" y="451" class="t">vs. zero-shot ai_classify</text>
+  <text x="918" y="468" class="t">flags suspicious declared codes</text>
+  <rect x="906" y="500" width="298" height="108" rx="6" fill="#FFFFFF" stroke="#7B4FBF"/>
+  <text x="918" y="523" class="h">Audit Copilot agent</text>
+  <text x="918" y="542" class="t">retrieve handbook sections + live</text>
+  <text x="918" y="559" class="t">findings, answer with citations</text>
+  <text x="918" y="576" class="t">MLflow ResponsesAgent, tracing, eval</text>
+  <text x="918" y="593" class="t">Model Serving endpoint + Review App</text>
+
+  <!-- ============ Apps and sharing ============ -->
+  <rect x="1250" y="84" width="330" height="120" rx="10" fill="#FFF9E6" stroke="#C9A227"/>
+  <text x="1266" y="108" class="group">6  Collaboration with brokers</text>
+  <rect x="1266" y="122" width="298" height="66" rx="6" fill="#FFFFFF" stroke="#C9A227"/>
+  <text x="1278" y="145" class="h">Delta Sharing</text>
+  <text x="1278" y="164" class="t">declarations + data quality feedback</text>
+  <text x="1278" y="180" class="t">to the broker, no file transfers</text>
+
+  <rect x="1250" y="224" width="330" height="400" rx="10" fill="#FDF0F0" stroke="#D64545"/>
+  <text x="1266" y="248" class="group">7  Customs AI Workbench app</text>
+  <text x="1266" y="266" class="t">Databricks App, runs with each user's own identity</text>
+  <rect x="1266" y="282" width="298" height="92" rx="6" fill="#FFFFFF" stroke="#D64545"/>
+  <text x="1278" y="305" class="h">Classification review</text>
+  <text x="1278" y="324" class="t">experts accept or correct AI</text>
+  <text x="1278" y="341" class="t">suggestions, with AI rationale;</text>
+  <text x="1278" y="358" class="t">decisions become training labels</text>
+  <rect x="1266" y="390" width="298" height="92" rx="6" fill="#FFFFFF" stroke="#D64545"/>
+  <text x="1278" y="413" class="h">Audit Copilot chat</text>
+  <text x="1278" y="432" class="t">questions to the deployed agent,</text>
+  <text x="1278" y="449" class="t">sources per answer, thumbs</text>
+  <text x="1278" y="466" class="t">up / down feedback</text>
+  <rect x="1266" y="510" width="298" height="98" rx="6" fill="#1B3139"/>
+  <text x="1278" y="535" class="w">Lakebase (Postgres)</text>
+  <text x="1278" y="555" class="wt">transactional store for review</text>
+  <text x="1278" y="572" class="wt">decisions and chat feedback,</text>
+  <text x="1278" y="589" class="wt">reviewer and timestamp per row</text>
+
+  <!-- ============ Governance bar ============ -->
+  <rect x="20" y="650" width="1560" height="104" rx="10" fill="#1B3139"/>
+  <text x="40" y="680" class="w">Unity Catalog - one governance layer for data, AI and apps</text>
+  <text x="40" y="705" class="wt">Row filter by destination (access_entitlements)   |   column masks on personal data   |   tags and comments   |   automatic lineage   |   audit logs (system tables)</text>
+  <text x="40" y="728" class="wt">Tables, volumes, functions, metric view, models, vector index and agent governed in one catalog; dashboard, Genie and app respect each user's permissions</text>
+
+  <!-- ============ Edges ============ -->
+  <path class="line" d="M256,167 H286 V415 H256"/>
+  <path class="line" d="M256,229 H286"/>
+  <path class="line" d="M256,291 H286"/>
+  <path class="line" d="M256,353 H286"/>
+  <path class="edge" d="M286,291 H316"/>
+  <path class="edge" d="M476,291 H500"/>
+  <path class="edge" d="M670,291 H694"/>
+  <path class="edge" d="M256,578 H316"/>
+  <path class="edge" d="M476,578 H500"/>
+  <path class="edge" d="M660,578 H684"/>
+  <path class="edge" d="M844,153 H906"/>
+  <path class="edge" d="M977,184 V200"/>
+  <path class="edge" d="M1132,184 V200"/>
+  <path class="edge" d="M844,438 H906"/>
+  <path class="edge" d="M844,420 H870 V540 H906"/>
+  <path class="edge" d="M844,578 H906"/>
+  <path class="edge" d="M769,126 V76 H1415 V122"/>
+  <path class="edge" d="M1204,438 H1235 V328 H1266"/>
+  <path class="edge" d="M1204,554 H1240 V436 H1266"/>
+  <path class="line-dash" d="M1564,328 H1574 V436 H1564"/>
+  <path class="edge-dash" d="M1574,436 V559 H1564"/>
+  <path class="edge-dash" d="M1415,482 V510"/>
+</svg>

@@ -18,6 +18,21 @@ All data is **fully synthetic** (a fictional chemicals company, fictional broker
 
 ## Architecture
 
+![Customs AI Accelerator - end-to-end architecture](docs/architecture.svg)
+
+1. **Sources:** synthetic broker feeds in three formats, ERP and reference data, and a compliance handbook land in a Unity Catalog volume.
+2. **Pipeline:** a serverless Lakeflow Spark Declarative Pipeline ingests them (bronze), maps all brokers into one declaration model with data quality rules (silver), and builds the certified declaration fact and the audit findings (gold).
+3. **Document intelligence:** the PDFs are parsed with `ai_parse_document`, split into sections and indexed in Vector Search.
+4. **Governed KPIs and BI:** a metric view defines duty KPIs and the tariff what-if once; the AI/BI dashboard and Genie use it.
+5. **AI and agents:** HS code classification (trained model and `ai_classify`) flags suspicious declarations; the Audit Copilot agent answers compliance questions with citations and live findings.
+6. **Collaboration:** Delta Sharing returns declarations and data quality feedback to the broker.
+7. **Workbench app:** experts review AI suggestions and chat with the Audit Copilot; decisions and feedback are stored in Lakebase.
+
+Unity Catalog governs every layer: row filters, column masks, tags, lineage and audit logs apply to tables, models, the vector index, the agent, the dashboard, Genie and the app.
+
+<details>
+<summary>Text version of the diagram</summary>
+
 ```
  Volume raw/ (files)             Lakeflow Spark Declarative Pipeline                    Consumption
  ------------------              -------------------------------------                  -----------
@@ -27,6 +42,8 @@ All data is **fully synthetic** (a fictional chemicals company, fictional broker
  master/, reference/, erp/ --> ref_*, bronze_shipments ----------------------------------------------------------^             +--> HS classification --> review app (Lakebase)
  documents/ (PDF) --> ai_parse_document --> chunks --> Vector Search index --> Audit Copilot agent --> app chat     +--> Delta Sharing --> broker
 ```
+
+</details>
 
 ## Repository structure
 
@@ -47,6 +64,7 @@ app/                               Databricks App (Streamlit): classification re
 metric_view/                       metric view definition (YAML template)
 dashboards/                        AI/BI dashboard definition (template)
 genie/                             Genie space definition (template)
+docs/architecture.svg              architecture diagram
 ```
 
 Templates contain the placeholders `__CATALOG__`, `__SCHEMA__` and `__GENIE_SPACE_ID__`; notebook 04 fills them in.
